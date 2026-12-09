@@ -51,3 +51,53 @@ fn no_project_errors() {
         assert!(r.unwrap_err().contains("cister_init"));
     }
 }
+
+const BRIEF: &str =
+    "## What\nAdd a login form.\n## Why\nUsers need accounts.\n## Approach\nA small form.\n";
+
+#[test]
+fn next_without_changes() {
+    let (_t, root) = project();
+    assert_eq!(
+        tools::next(&root, None).unwrap(),
+        "No open change. Start one with cister_new."
+    );
+}
+
+#[test]
+fn next_with_several_open_changes() {
+    let (_t, root) = project();
+    tools::new(&root, "a").unwrap();
+    tools::new(&root, "b").unwrap();
+    assert_eq!(
+        tools::next(&root, None).unwrap(),
+        "Open changes: a, b. Call cister_next with a name."
+    );
+    assert!(tools::approve(&root, None, 1).is_err());
+}
+
+#[test]
+fn next_shows_brief_stage() {
+    let (_t, root) = project();
+    tools::new(&root, "c").unwrap();
+    let out = tools::next(&root, None).unwrap();
+    assert!(out.to_lowercase().contains("brief"), "{out}");
+    assert!(!out.contains("`cister "), "{out}");
+    assert!(!out.contains("cister approve"), "{out}");
+    assert_eq!(out, tools::next(&root, Some("c")).unwrap());
+}
+
+#[test]
+fn approve_brief() {
+    let (_t, root) = project();
+    tools::new(&root, "c").unwrap();
+    std::fs::write(root.join("cister/changes/c/brief.md"), BRIEF).unwrap();
+    assert_eq!(tools::approve(&root, None, 1).unwrap(), "approved brief.md");
+}
+
+#[test]
+fn archive_unfinished_change_errors() {
+    let (_t, root) = project();
+    tools::new(&root, "c").unwrap();
+    assert!(tools::archive(&root, None, 1).is_err());
+}
