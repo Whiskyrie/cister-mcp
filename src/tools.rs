@@ -14,6 +14,17 @@ fn mcp_text(text: &str) -> String {
         VERIFY_CLI,
         "cister_verify (it runs test_command from cister/config.toml)",
     );
+    // `cister verify -- <anything>`, up to a closing backtick or end of line, takes no command here.
+    let mut res = String::new();
+    let mut rest = out.as_str();
+    while let Some(i) = rest.find("cister verify -- ") {
+        res.push_str(&rest[..i]);
+        res.push_str("cister_verify");
+        let after = &rest[i + "cister verify -- ".len()..];
+        rest = &after[after.find(['`', '\n']).unwrap_or(after.len())..];
+    }
+    res.push_str(rest);
+    out = res;
     for cmd in COMMANDS {
         let pat = format!("cister {cmd}");
         let mut res = String::new();
@@ -113,7 +124,9 @@ pub fn archive(cwd: &Path, name: Option<&str>, now: u64) -> Result<String, Strin
 }
 
 pub fn verify(cwd: &Path, name: Option<&str>, now: u64) -> Result<String, String> {
-    run(|| {
+    // Captured test output is evidence: kept out of `run`'s rewrite, appended after it.
+    let mut captured = String::new();
+    let result = run(|| {
         let root = root(cwd)?;
         let name = cister::change::resolve(&root, name).map_err(|e| e.to_string())?;
         let dir = change_dir(&root, &name);
@@ -129,7 +142,15 @@ pub fn verify(cwd: &Path, name: Option<&str>, now: u64) -> Result<String, String
             return Ok(summary);
         }
         let md = std::fs::read_to_string(dir.join("verify.md")).unwrap_or_default();
-        Err(format!("{}\n{summary}", captured_output(&md).unwrap_or("")))
+        captured = captured_output(&md).unwrap_or("").to_string();
+        Err(summary)
+    });
+    result.map_err(|e| {
+        if captured.is_empty() {
+            e
+        } else {
+            format!("{e}\n{captured}")
+        }
     })
 }
 

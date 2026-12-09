@@ -43,20 +43,20 @@ Add to `claude_desktop_config.json`:
 {
   "mcpServers": {
     "cister": {
-      "command": "cister-mcp"
+      "command": "/home/you/.cargo/bin/cister-mcp"
     }
   }
 }
 ```
 
-Desktop does not start servers in a project folder, and the server's project is its working directory. Start it from inside the project with a wrapper:
+Use an absolute path to the binary, since Desktop does not inherit your shell `PATH`. Desktop does not start servers in a project folder, and the server's project is its working directory. Start it from inside the project with a wrapper:
 
 ```json
 {
   "mcpServers": {
     "cister": {
       "command": "sh",
-      "args": ["-c", "cd /path/to/project && cister-mcp"]
+      "args": ["-c", "cd /path/to/project && /home/you/.cargo/bin/cister-mcp"]
     }
   }
 }
@@ -65,7 +65,9 @@ Desktop does not start servers in a project folder, and the server's project is 
 ## Stated limits
 
 - The agent calls `cister_approve` itself. Nothing technical stops it from approving without asking the human; only the tool description asks it to wait.
-- `cister_verify` runs only `test_command` from `cister/config.toml`. The agent cannot supply a command. This is by design.
+- `cister_verify` runs only `test_command` from `cister/config.toml`. The agent cannot supply a command through the tool's arguments. This is by design. `test_command` is read from `cister/config.toml`, though, so anyone (or any agent) who can write project files can change it.
+- `cister_verify` has no timeout or cancellation, same as the CLI. A long suite still completes and is recorded.
+- Concurrent `cister_archive` calls on one change can append a lesson twice, the same race as the CLI from two terminals.
 - The server's project is its working directory. One server serves one project.
 - Not exposed: the terminal wizards (`brief`, `spec`), `guard`, and harness install. Use the CLI for those.
 - The limits of cister itself apply. See its [README](https://github.com/Whiskyrie/cister#stated-limits).

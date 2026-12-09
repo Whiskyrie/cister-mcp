@@ -102,6 +102,13 @@ fn archive_unfinished_change_errors() {
     assert!(tools::archive(&root, None, 1).is_err());
 }
 
+#[test]
+fn error_text_names_the_tool() {
+    let (_t, root) = project();
+    let e = tools::archive(&root, None, 1).unwrap_err();
+    assert!(e.contains("cister_new") && !e.contains("cister new"), "{e}");
+}
+
 const SPEC: &str = "## Requirement: Login\n### Scenario: valid credentials\nGiven a user, when they sign in, then they see home.\n";
 
 /// A change `c` advanced to the implement stage.
@@ -149,4 +156,39 @@ fn verify_failing_command() {
     let e = tools::verify(&root, None, 3).unwrap_err();
     assert!(e.contains("boom") && e.contains("exit code 3"), "{e}");
     assert!(root.join("cister/changes/c/verify.md").exists());
+}
+
+#[test]
+fn next_at_verify_stage_names_the_tool() {
+    let (_t, root) = implementing();
+    let out = tools::next(&root, None).unwrap();
+    assert!(out.contains("cister_verify"), "{out}");
+    assert!(
+        !out.contains(" -- ") && !out.contains("cister verify"),
+        "{out}"
+    );
+}
+
+#[test]
+fn verify_output_is_not_rewritten() {
+    let (_t, root) = implementing();
+    std::fs::write(
+        root.join("cister/config.toml"),
+        "test_command = [\"sh\", \"-c\", \"echo cister approve; exit 1\"]\n",
+    )
+    .unwrap();
+    let e = tools::verify(&root, None, 3).unwrap_err();
+    assert!(e.contains("cister approve"), "{e}");
+}
+
+#[test]
+fn verify_failure_leads_with_summary() {
+    let (_t, root) = implementing();
+    std::fs::write(
+        root.join("cister/config.toml"),
+        "test_command = [\"sh\", \"-c\", \"echo boom; exit 3\"]\n",
+    )
+    .unwrap();
+    let e = tools::verify(&root, None, 3).unwrap_err();
+    assert!(e.starts_with("verify: exit code 3"), "{e}");
 }
