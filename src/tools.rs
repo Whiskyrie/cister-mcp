@@ -19,7 +19,9 @@ pub fn new(cwd: &Path, name: &str) -> Result<String, String> {
 }
 
 pub fn list(cwd: &Path) -> Result<String, String> {
-    cister::list::render(&root(cwd)?).map_err(|e| e.to_string())
+    cister::list::render(&root(cwd)?)
+        .map(|out| out.replace("cister new", "cister_new"))
+        .map_err(|e| e.to_string())
 }
 
 pub fn validate(cwd: &Path) -> Result<String, String> {

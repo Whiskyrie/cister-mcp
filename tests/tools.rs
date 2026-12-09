@@ -12,7 +12,9 @@ fn project() -> (TempDir, PathBuf) {
 #[test]
 fn init_then_list_is_empty() {
     let (_t, root) = project();
-    assert!(tools::list(&root).unwrap().starts_with("no changes yet"));
+    let out = tools::list(&root).unwrap();
+    assert!(out.starts_with("no changes yet"));
+    assert!(out.contains("cister_new") && !out.contains("cister new"));
 }
 
 #[test]
