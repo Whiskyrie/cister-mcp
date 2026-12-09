@@ -101,3 +101,52 @@ fn archive_unfinished_change_errors() {
     tools::new(&root, "c").unwrap();
     assert!(tools::archive(&root, None, 1).is_err());
 }
+
+const SPEC: &str = "## Requirement: Login\n### Scenario: valid credentials\nGiven a user, when they sign in, then they see home.\n";
+
+/// A change `c` advanced to the implement stage.
+fn implementing() -> (TempDir, PathBuf) {
+    let (t, root) = project();
+    tools::new(&root, "c").unwrap();
+    let dir = root.join("cister/changes/c");
+    std::fs::write(dir.join("brief.md"), BRIEF).unwrap();
+    tools::approve(&root, None, 1).unwrap();
+    std::fs::write(dir.join("spec.md"), SPEC).unwrap();
+    tools::approve(&root, None, 2).unwrap();
+    std::fs::write(dir.join("tasks.md"), "- [x] a\n").unwrap();
+    (t, root)
+}
+
+#[test]
+fn verify_without_test_command() {
+    let (_t, root) = implementing();
+    let e = tools::verify(&root, None, 3).unwrap_err();
+    assert!(e.contains("test_command"));
+    assert!(!root.join("cister/changes/c/verify.md").exists());
+}
+
+#[test]
+fn verify_passing_command() {
+    let (_t, root) = implementing();
+    std::fs::write(
+        root.join("cister/config.toml"),
+        "test_command = [\"true\"]\n",
+    )
+    .unwrap();
+    assert!(tools::verify(&root, None, 3)
+        .unwrap()
+        .contains("exit code 0"));
+}
+
+#[test]
+fn verify_failing_command() {
+    let (_t, root) = implementing();
+    std::fs::write(
+        root.join("cister/config.toml"),
+        "test_command = [\"sh\", \"-c\", \"echo boom; exit 3\"]\n",
+    )
+    .unwrap();
+    let e = tools::verify(&root, None, 3).unwrap_err();
+    assert!(e.contains("boom") && e.contains("exit code 3"), "{e}");
+    assert!(root.join("cister/changes/c/verify.md").exists());
+}

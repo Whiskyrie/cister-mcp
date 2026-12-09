@@ -112,6 +112,33 @@ pub fn archive(cwd: &Path, name: Option<&str>, now: u64) -> Result<String, Strin
     })
 }
 
+pub fn verify(cwd: &Path, name: Option<&str>, now: u64) -> Result<String, String> {
+    run(|| {
+        let root = root(cwd)?;
+        let name = cister::change::resolve(&root, name).map_err(|e| e.to_string())?;
+        let dir = change_dir(&root, &name);
+        let command = cister::config::test_command(&root)
+            .map_err(|e| e.to_string())?
+            .ok_or("no test_command in cister/config.toml: ask the human to add test_command = [\"cargo\", \"test\"] (or their test command) there")?;
+        let code = cister::verify::verify(&root, &dir, &command, now).map_err(|e| e.to_string())?;
+        let summary = format!(
+            "verify: exit code {code}, recorded in {}/changes/{name}/verify.md",
+            cister::root::DIR
+        );
+        if code == 0 {
+            return Ok(summary);
+        }
+        let md = std::fs::read_to_string(dir.join("verify.md")).unwrap_or_default();
+        Err(format!("{}\n{summary}", captured_output(&md).unwrap_or("")))
+    })
+}
+
+fn captured_output(md: &str) -> Option<&str> {
+    let start = md.find("```text\n")? + "```text\n".len();
+    let end = md.rfind("```")?;
+    md.get(start..end)
+}
+
 fn change_dir(root: &Path, name: &str) -> PathBuf {
     root.join(cister::root::DIR).join("changes").join(name)
 }
