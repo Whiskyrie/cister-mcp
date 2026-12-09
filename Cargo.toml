@@ -1,0 +1,12 @@
+[package]
+name = "cister-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "MCP server exposing the cister flow as tools"
+license = "MIT"
+
+[dependencies]
+cister = { git = "https://github.com/Whiskyrie/cister", rev = "6ebf65c3c4bd42787428ba241ecbfe871c80bc15" }
+
+[dev-dependencies]
+tempfile = "3"
