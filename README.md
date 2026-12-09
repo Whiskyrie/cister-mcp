@@ -1,8 +1,17 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/cister-mcp-horizontal-color-on-dark.svg">
+    <img src="assets/logo/cister-mcp-horizontal-color.svg" alt="cister-mcp" width="440">
+  </picture>
+</p>
+
 # cister-mcp
 
 A stdio MCP server that exposes the [cister](https://github.com/Whiskyrie/cister) flow as eight tools. An agent in any MCP client can then drive a change through the six gated stages (explore, specify, plan, implement, verify, archive) without a shell. The tools return the same text as the CLI, with command names rewritten to tool names.
 
 The server makes no model API calls.
+
+The logo follows cister's [usage rules](https://github.com/Whiskyrie/cister/blob/main/assets/logo/GUIDELINES.md); `assets/logo/build_logo.py` generates every variant.
 
 ## Install
 
